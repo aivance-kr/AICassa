@@ -26,6 +26,7 @@ jobs:
 
       - name: PHP 설치 및 Xdebug 활성화 (apt)
         run: |
+          sudo dpkg --configure -a || true
           APT="sudo apt-get -o DPkg::Lock::Timeout=300"
           $APT update -qq
           command -v php >/dev/null || $APT install -y --no-install-recommends php-cli
@@ -106,6 +107,8 @@ jobs:
             docker logs ci-mysql-${{ github.run_id }} 2>&1 | tail -20
             exit 1
           fi
+          MYSQL_IP="$(docker inspect -f "{{(index .NetworkSettings.Networks \"ci-net-${{ github.run_id }}\").IPAddress}}" ci-mysql-${{ github.run_id }})"
+          echo "MYSQL_IP=${MYSQL_IP}" >> "$GITHUB_ENV"
 
       - name: 테스트 환경 구성
         run: |
@@ -113,7 +116,7 @@ jobs:
           {
             echo "CI_ENVIRONMENT = testing"
             echo "JWT_SECRET = ci-test-secret-key-should-be-32-characters-min"
-            echo "database.tests.hostname = ci-mysql-${{ github.run_id }}"
+            echo "database.tests.hostname = ${MYSQL_IP}"
             echo "database.tests.database = aicassa_test"
             echo "database.tests.username = root"
             echo "database.tests.password = root"
