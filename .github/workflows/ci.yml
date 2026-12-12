@@ -77,7 +77,9 @@ jobs:
           # 같은 호스트의 동시 잡끼리 포트가 겹칠 일도 없다.
           docker rm -f ci-mysql-${{ github.run_id }} 2>/dev/null || true
           docker network create ci-net-${{ github.run_id }}
-          docker network connect ci-net-${{ github.run_id }} "$(hostname)"
+          if docker inspect --type container "$(hostname)" >/dev/null 2>&1; then
+            docker network connect ci-net-${{ github.run_id }} "$(hostname)"
+          fi
           # 테스트 DB 는 컨테이너 종료와 함께 사라지는 휘발성 데이터라 durability 가 필요 없다.
           # 기본 설정이면 InnoDB 체크포인트 플러시가 redo log 소진 시점에 몰려 테스트 도중
           # 일부 구간이 통째로 느려지는(수백 배) 스톨이 생긴다(AILign 실측) — tmpfs 로
