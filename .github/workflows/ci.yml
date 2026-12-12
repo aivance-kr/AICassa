@@ -26,6 +26,7 @@ jobs:
 
       - name: PHP 설치 및 Xdebug 활성화 (apt)
         run: |
+          sudo dpkg --configure -a || true
           APT="sudo apt-get -o DPkg::Lock::Timeout=300"
           $APT update -qq
           command -v php >/dev/null || $APT install -y --no-install-recommends php-cli
@@ -77,7 +78,9 @@ jobs:
           # 같은 호스트의 동시 잡끼리 포트가 겹칠 일도 없다.
           docker rm -f ci-mysql-${{ github.run_id }} 2>/dev/null || true
           docker network create ci-net-${{ github.run_id }}
-          docker network connect ci-net-${{ github.run_id }} "$(hostname)"
+          if docker inspect --type container "$(hostname)" >/dev/null 2>&1; then
+            docker network connect ci-net-${{ github.run_id }} "$(hostname)"
+          fi
           # 테스트 DB 는 컨테이너 종료와 함께 사라지는 휘발성 데이터라 durability 가 필요 없다.
           # 기본 설정이면 InnoDB 체크포인트 플러시가 redo log 소진 시점에 몰려 테스트 도중
           # 일부 구간이 통째로 느려지는(수백 배) 스톨이 생긴다(AILign 실측) — tmpfs 로
@@ -104,6 +107,8 @@ jobs:
             docker logs ci-mysql-${{ github.run_id }} 2>&1 | tail -20
             exit 1
           fi
+          MYSQL_IP="$(docker inspect -f "{{(index .NetworkSettings.Networks \"ci-net-${{ github.run_id }}\").IPAddress}}" ci-mysql-${{ github.run_id }})"
+          echo "MYSQL_IP=${MYSQL_IP}" >> "$GITHUB_ENV"
 
       - name: 테스트 환경 구성
         run: |
@@ -111,7 +116,7 @@ jobs:
           {
             echo "CI_ENVIRONMENT = testing"
             echo "JWT_SECRET = ci-test-secret-key-should-be-32-characters-min"
-            echo "database.tests.hostname = ci-mysql-${{ github.run_id }}"
+            echo "database.tests.hostname = ${MYSQL_IP}"
             echo "database.tests.database = aicassa_test"
             echo "database.tests.username = root"
             echo "database.tests.password = root"
