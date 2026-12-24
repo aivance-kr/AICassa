@@ -152,12 +152,21 @@ CD 가 동작하려면 저장소 **Settings → Secrets and variables → Action
 
 | Secret | 용도 |
 |---|---|
-| `DEPLOY_HOST` | 운영 서버 호스트/IP |
+| `TS_OAUTH_CLIENT_ID` | Tailscale 자격 증명의 Client ID |
+| `TS_AUDIENCE` | Tailscale 자격 증명의 Audience |
+| `SSH_TAILNET_HOST` | 운영 서버의 Tailscale IP |
+| `SSH_HOST_FINGERPRINT` | 서버 SSH 호스트 키의 ECDSA 지문(`SHA256:...`) |
 | `DEPLOY_USER` | SSH 접속 사용자 |
 | `DEPLOY_SSH_KEY` | 접속용 개인키 |
-| `DEPLOY_PORT` | SSH 포트 |
 | `DEPLOY_PATH` | 서버 내 배포 경로(`.env`·소스 위치) |
 | `SLACK_WEBHOOK_URL` | 배포 성공/실패 Slack 알림용 Incoming Webhook URL (Slack App 관리 → Incoming Webhooks → 채널 선택 → URL 발급) |
+
+**Tailscale 연결 설정** — 러너는 매 실행 새로 만들어지는 VM 이라, 배포 때만 사설망에 임시로 붙는다. 저장해 두는 장기 키는 없다.
+
+- Tailscale 자격 증명(Settings → Trust credentials → OpenID Connect, GitHub)은 `aivance-kr` 저장소들이 하나를 함께 쓴다. Subject `repo:aivance-kr@308968254/*:environment:production`, scope `auth_keys`(쓰기), 태그 `tag:aicopia-deploy`(운영 서버 22번 포트만 허용).
+- `TS_OAUTH_CLIENT_ID` · `TS_AUDIENCE` · `SSH_TAILNET_HOST` · `SSH_HOST_FINGERPRINT` 중 하나라도 없으면 배포는 서버에 접속하기 전에 실패한다.
+- Subject 에 브랜치가 없으므로 GitHub `production` 환경의 배포 브랜치를 `main` 으로 제한해 둔다.
+- 지문은 서버에서 `ssh-keygen -lf /etc/ssh/ssh_host_ecdsa_key.pub` 로 확인한다. SSH 포트는 22 고정이다.
 
 > **현 상태 주의**: 실운영 서버가 아직 없어 CD 워크플로우는 수동 비활성화되어 있다. 서버 구축·Secrets 등록 후 활성화한다.
 
