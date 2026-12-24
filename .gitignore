@@ -133,3 +133,6 @@ _modules/*
 
 # paratest 워커별 격리 디렉터리 (생성물)
 writable/paratest/
+
+# 병렬 작업용 git 워크트리
+.worktrees/
