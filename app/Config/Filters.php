@@ -4,6 +4,7 @@ namespace Config;
 
 use App\Filters\AiBudgetFilter;
 use App\Filters\AiRateLimitFilter;
+use App\Filters\DemoGuardFilter;
 use App\Filters\OperatorAuthFilter;
 use App\Filters\OperatorLoginRateLimitFilter;
 use CodeIgniter\Config\Filters as BaseFilters;
@@ -42,6 +43,7 @@ class Filters extends BaseFilters
         'aiRateLimit'            => AiRateLimitFilter::class,
         'aiBudget'               => AiBudgetFilter::class,
         'operatorLoginRateLimit' => OperatorLoginRateLimitFilter::class,
+        'demoGuard'              => DemoGuardFilter::class,
     ];
 
     /**
@@ -115,7 +117,10 @@ class Filters extends BaseFilters
      *
      * @var array<string, array<string, list<string>>>
      */
-    public array $filters = [];
+    public array $filters = [
+        // 데모 모드에서만 막는다: 세법 값을 바꾸는 운영자 화면, 회원가입, 메일 로그인
+        'demoGuard' => ['before' => ['operator', 'operator/*', 'register', 'login/magic-link', 'login/verify-magic-link']],
+    ];
 
     public function __construct()
     {

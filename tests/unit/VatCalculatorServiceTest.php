@@ -18,7 +18,7 @@ final class VatCalculatorServiceTest extends CIUnitTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->service = new VatCalculatorService();
+        $this->service = new VatCalculatorService(new TaxRuleResolver()); // DB 없이 Config 기본값만 쓴다
     }
 
     /**
