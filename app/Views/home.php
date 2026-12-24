@@ -178,6 +178,7 @@ $flashMsg    = session()->getFlashdata('message');
             </form>
 
             <!-- 회원가입 -->
+            <?php if (setting('Auth.allowRegistration')): ?>
             <form class="panel" id="panel-register" action="<?= site_url('register') ?>" method="post">
                 <?= csrf_field() ?>
                 <h2>회원가입</h2>
@@ -202,6 +203,7 @@ $flashMsg    = session()->getFlashdata('message');
                 </div>
                 <button type="submit" class="btn-primary">가입하고 시작하기</button>
             </form>
+            <?php endif; ?>
         </div>
     </section>
 
@@ -264,19 +266,18 @@ $flashMsg    = session()->getFlashdata('message');
         <div>본 서비스의 계산 결과는 참고용이며 최종 신고 전 세무 전문가 확인을 권장합니다.</div>
     </footer>
 
-    <?php if (setting('Auth.allowRegistration')): ?>
     <script>
         function showTab(name) {
             var isReg = name === 'register';
             document.getElementById('panel-login').classList.toggle('active', !isReg);
-            document.getElementById('panel-register').classList.toggle('active', isReg);
             document.getElementById('tab-login').classList.toggle('active', !isReg);
-            document.getElementById('tab-register').classList.toggle('active', isReg);
+            // 회원가입을 막은 사이트에는 회원가입 탭과 폼이 없다.
+            document.getElementById('panel-register')?.classList.toggle('active', isReg);
+            document.getElementById('tab-register')?.classList.toggle('active', isReg);
             location.hash = 'auth';
         }
         // 회원가입 오류로 되돌아온 경우 회원가입 탭을 연다.
-        showTab(<?= $openRegister ? "'register'" : "'login'" ?>);
+        showTab(<?= $openRegister && setting('Auth.allowRegistration') ? "'register'" : "'login'" ?>);
     </script>
-    <?php endif; ?>
 </body>
 </html>
