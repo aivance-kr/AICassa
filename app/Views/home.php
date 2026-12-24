@@ -150,7 +150,9 @@ $flashMsg    = session()->getFlashdata('message');
 
             <div class="tabs">
                 <button type="button" id="tab-login" onclick="showTab('login')">로그인</button>
-                <button type="button" id="tab-register" onclick="showTab('register')">회원가입</button>
+                <?php if (setting('Auth.allowRegistration')): ?>
+                    <button type="button" id="tab-register" onclick="showTab('register')">회원가입</button>
+                <?php endif; ?>
             </div>
 
             <!-- 로그인 -->
@@ -168,7 +170,9 @@ $flashMsg    = session()->getFlashdata('message');
                 </div>
                 <div class="row-between">
                     <label><input type="checkbox" name="remember" value="1"> 로그인 유지</label>
-                    <a href="<?= site_url('login/magic-link') ?>">비밀번호를 잊으셨나요?</a>
+                    <?php if (setting('Auth.allowMagicLinkLogins')): ?>
+                        <a href="<?= site_url('login/magic-link') ?>">비밀번호를 잊으셨나요?</a>
+                    <?php endif; ?>
                 </div>
                 <button type="submit" class="btn-primary">로그인</button>
             </form>
@@ -260,6 +264,7 @@ $flashMsg    = session()->getFlashdata('message');
         <div>본 서비스의 계산 결과는 참고용이며 최종 신고 전 세무 전문가 확인을 권장합니다.</div>
     </footer>
 
+    <?php if (setting('Auth.allowRegistration')): ?>
     <script>
         function showTab(name) {
             var isReg = name === 'register';
@@ -272,5 +277,6 @@ $flashMsg    = session()->getFlashdata('message');
         // 회원가입 오류로 되돌아온 경우 회원가입 탭을 연다.
         showTab(<?= $openRegister ? "'register'" : "'login'" ?>);
     </script>
+    <?php endif; ?>
 </body>
 </html>
