@@ -3,6 +3,7 @@
 namespace App\Libraries;
 
 use CodeIgniter\HTTP\CURLRequest;
+use Config\Demo;
 use RuntimeException;
 use Throwable;
 
@@ -30,12 +31,12 @@ final class AnthropicClient
     }
 
     /**
-     * env 기반 생성. API 키가 없으면 null 을 반환한다(= AI 기능 비활성).
+     * env 기반 생성. API 키가 없거나 데모 모드면 null 을 반환한다(= AI 기능 비활성).
      */
     public static function fromEnv(?CURLRequest $http = null): ?self
     {
         $apiKey = (string) env('ANTHROPIC_API_KEY', '');
-        if ($apiKey === '') {
+        if ($apiKey === '' || config(Demo::class)->enabled) {
             return null;
         }
 
