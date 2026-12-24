@@ -18,7 +18,7 @@ final class DepreciationServiceTest extends CIUnitTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->service = new DepreciationService();
+        $this->service = new DepreciationService(new TaxRuleResolver()); // DB 없이 Config 기본값만 쓴다
     }
 
     /**
