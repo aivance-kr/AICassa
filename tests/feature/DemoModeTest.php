@@ -83,6 +83,31 @@ final class DemoModeTest extends CIUnitTestCase
         $this->get('register')->assertStatus(200);
     }
 
+    /**
+     * 로그인 폼은 showTab() 이 열어 준다. 회원가입을 막아도 스크립트는 남아 있어야 한다.
+     */
+    public function testLandingKeepsLoginTabWhenRegistrationIsOff(): void
+    {
+        config('Auth')->allowRegistration = false;
+
+        $result = $this->get('/');
+
+        $result->assertStatus(200);
+        $result->assertSee('function showTab(name)');
+        $result->assertDontSee('id="panel-register"');
+        $result->assertDontSee('id="tab-register"');
+    }
+
+    public function testLandingShowsRegisterTabWhenRegistrationIsOn(): void
+    {
+        config('Auth')->allowRegistration = true;
+
+        $result = $this->get('/');
+
+        $result->assertSee('function showTab(name)');
+        $result->assertSee('id="panel-register"');
+    }
+
     public function testAiStaysOffEvenWithKey(): void
     {
         $_ENV['ANTHROPIC_API_KEY'] = $_SERVER['ANTHROPIC_API_KEY'] = 'test-key';
