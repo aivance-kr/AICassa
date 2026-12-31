@@ -16,6 +16,7 @@
 <p class="page-desc">장부·재고·자산 데이터로 소득금액계산서·필요경비명세서·감가상각조정명세서를 생성합니다. 인쇄(PDF)·엑셀로 내보낼 수 있습니다.</p>
 <p class="muted" style="margin:-4px 0 12px; font-size:12px;">
     서식 버전: <strong><?= esc($formVersion['version']) ?></strong>
+    · 적용 세법 기준연도: <strong><?= (int) $formVersion['rule_effective_year'] ?>년</strong>
     <?php if (! $formVersion['supported']): ?>
         · <span style="color:#dc2626;">⚠ 이 귀속연도는 서식 정확성이 보장되지 않습니다</span>
     <?php endif; ?>

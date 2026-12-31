@@ -2,6 +2,7 @@
 
 use App\Services\TaxFormExporter;
 use CodeIgniter\Test\CIUnitTestCase;
+use Config\TaxForm;
 
 /**
  * 신고서식 엑셀 생성 — 시트 구성·값 검증(순수, DB 불필요).
@@ -40,7 +41,7 @@ final class TaxFormExporterTest extends CIUnitTestCase
             ['name' => '노트북', 'method' => 'straight_line', 'acquisition_cost' => 10_000_000, 'depreciation' => 2_000_000, 'accumulated' => 2_000_000, 'book_value' => 8_000_000],
         ];
 
-        $book = (new TaxFormExporter())->spreadsheet($business, $statement, $depreciation, 2024, '2024-v1');
+        $book = (new TaxFormExporter())->spreadsheet($business, $statement, $depreciation, 2024, '2024-v1', 2023);
 
         $this->assertSame(3, $book->getSheetCount());
         $this->assertSame('소득금액계산서', $book->getSheet(0)->getTitle());
@@ -51,6 +52,10 @@ final class TaxFormExporterTest extends CIUnitTestCase
         $income = $book->getSheet(0);
         $this->assertSame(10_000_000, $income->getCell('B8')->getValue());  // ⑪
         $this->assertSame(9_000_000, $income->getCell('B19')->getValue());  // ㉒
+
+        // 서식 버전·적용 세법 기준연도, 세무대리 아님 고지
+        $this->assertSame('서식버전 2024-v1 · 적용 세법 기준연도 2023년', $income->getCell('C1')->getValue());
+        $this->assertSame(config(TaxForm::class)->disclaimer, $income->getCell('C2')->getValue());
 
         // 감가상각조정명세서: 첫 자산 당기 상각비
         $this->assertSame('노트북', $book->getSheet(2)->getCell('A4')->getValue());

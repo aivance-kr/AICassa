@@ -110,4 +110,22 @@ final class AdminTaxFormFlowTest extends CIUnitTestCase
         $this->assertSame(9_000_000, $s['adjusted_revenue']);  // ⑭ = 1000만 −100만
         $this->assertSame(9_500_000, $s['income_amount']);     // ㉒ = 900만 +50만
     }
+
+    /**
+     * 적용 세법 기준연도와 세무대리 아님 고지가 신고서식 화면에 보인다.
+     */
+    public function testShowsRuleYearAndDisclaimer(): void
+    {
+        $res = $this->actingAs($this->user)
+            ->get("/admin/businesses/{$this->businessId}/reports/tax-forms?fiscal_year=2024");
+
+        $res->assertOK();
+        $res->assertSee('적용 세법 기준연도: <strong>2023년</strong>');
+        $res->assertSee('세무대리 서비스가 아니며, 신고 세액을 확정하지 않습니다');
+    }
+
+    public function testLandingShowsDisclaimer(): void
+    {
+        $this->get('/')->assertSee('세무대리 서비스가 아니며, 신고 세액을 확정하지 않습니다');
+    }
 }

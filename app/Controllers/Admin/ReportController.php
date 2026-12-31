@@ -186,6 +186,7 @@ class ReportController extends BaseAdminController
             $tax->depreciationAdjustment($this->authUserId(), $businessId, $year),
             $year,
             $version['version'],
+            $version['rule_effective_year'],
         );
 
         ob_start();

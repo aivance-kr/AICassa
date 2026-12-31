@@ -2,10 +2,12 @@
 
 namespace App\Services;
 
+use App\Enums\TaxParameterChangeAction;
 use App\Enums\TaxParameterType;
 use App\Exceptions\AlreadyExistsException;
 use App\Exceptions\NotFoundException;
 use App\Exceptions\ValidationException;
+use App\Models\TaxParameterChangeModel;
 use App\Models\TaxParameterModel;
 
 /**
@@ -18,11 +20,18 @@ use App\Models\TaxParameterModel;
  */
 final class TaxParameterService
 {
-    private TaxParameterModel $params;
+    /**
+     * 화면에 보여줄 최근 변경 이력 수.
+     */
+    private const HISTORY_LIMIT = 100;
 
-    public function __construct(?TaxParameterModel $params = null)
+    private TaxParameterModel $params;
+    private TaxParameterChangeModel $changes;
+
+    public function __construct(?TaxParameterModel $params = null, ?TaxParameterChangeModel $changes = null)
     {
-        $this->params = $params ?? model(TaxParameterModel::class);
+        $this->params  = $params ?? model(TaxParameterModel::class);
+        $this->changes = $changes ?? model(TaxParameterChangeModel::class);
     }
 
     /**
@@ -59,13 +68,25 @@ final class TaxParameterService
     }
 
     /**
+     * 특정 연도의 최근 변경 이력(최신순).
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function historyForYear(int $fiscalYear): array
+    {
+        return $this->changes->recentForYear($fiscalYear, self::HISTORY_LIMIT);
+    }
+
+    /**
      * 특정 연도 파라미터 일괄 수정.
      * 폼에서 넘어온 [param_key => 원시 문자열값] 을 검증 후 반영한다.
      * (키 신규 생성은 허용하지 않고, 해당 연도에 이미 존재하는 파라미터만 갱신)
+     * 값이 실제로 바뀐 파라미터만 갱신하고 변경 전·후 값을 이력에 남긴다.
      *
      * @param array<string, string> $values
+     * @param string                $changedBy 변경한 운영자 아이디
      */
-    public function bulkUpsert(int $fiscalYear, array $values): void
+    public function bulkUpsert(int $fiscalYear, array $values, string $changedBy): void
     {
         $rows  = $this->paramsForYear($fiscalYear); // 미등록 연도면 여기서 예외
         $byKey = [];
@@ -76,6 +97,7 @@ final class TaxParameterService
 
         $errors  = [];
         $updates = [];
+        $history = [];
 
         foreach ($values as $key => $raw) {
             $row = $byKey[$key] ?? null;
@@ -91,11 +113,27 @@ final class TaxParameterService
                 continue;
             }
 
+            $current = (string) $row['param_value'];
+            if ($normalized === ($this->validateValue($type, $current) ?? $current)) {
+                continue; // 표기만 다르고 값은 같음
+            }
+
             $updates[(int) $row['id']] = $normalized;
+            $history[]                 = [
+                'fiscal_year' => $fiscalYear,
+                'action'      => TaxParameterChangeAction::Update->value,
+                'param_key'   => $key,
+                'old_value'   => $current,
+                'new_value'   => $normalized,
+                'changed_by'  => $changedBy,
+            ];
         }
 
         if ($errors !== []) {
             throw new ValidationException($errors);
+        }
+        if ($updates === []) {
+            return;
         }
 
         $db = db_connect();
@@ -104,6 +142,7 @@ final class TaxParameterService
         foreach ($updates as $id => $value) {
             $this->params->update($id, ['param_value' => $value]);
         }
+        $this->changes->insertBatch($history);
         $db->transComplete();
 
         if ($db->transStatus() === false) {
@@ -115,9 +154,10 @@ final class TaxParameterService
      * 새 귀속연도 추가 — 기준 연도(미지정 시 최신 연도)의 전체 파라미터를 복제한다.
      *
      * @param int      $newYear       추가할 귀속연도
+     * @param string   $changedBy     추가한 운영자 아이디
      * @param int|null $cloneFromYear 복제 기준 연도(기본: 최신 등록 연도)
      */
-    public function createYear(int $newYear, ?int $cloneFromYear = null): void
+    public function createYear(int $newYear, string $changedBy, ?int $cloneFromYear = null): void
     {
         if ($this->hasYear($newYear)) {
             throw new AlreadyExistsException("{$newYear}년 세법 파라미터가 이미 존재합니다.");
@@ -145,7 +185,20 @@ final class TaxParameterService
             'description' => $r['description'],
         ], $sourceRows);
 
+        $db = db_connect();
+        $db->transStart();
         $this->params->insertBatch($batch);
+        $this->changes->insert([
+            'fiscal_year' => $newYear,
+            'action'      => TaxParameterChangeAction::CreateYear->value,
+            'new_value'   => (string) $source,
+            'changed_by'  => $changedBy,
+        ]);
+        $db->transComplete();
+
+        if ($db->transStatus() === false) {
+            throw new ValidationException(['_' => '귀속연도 추가에 실패했습니다.']);
+        }
     }
 
     /**

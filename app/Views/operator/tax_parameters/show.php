@@ -49,4 +49,44 @@
         </tbody>
     </table>
 <?php endforeach; ?>
+
+<?php
+    $labels = array_column($params, 'label', 'param_key');
+    // 저장은 UTC, 화면은 한국 시간
+    $kst = static fn (string $utc): string => (new DateTimeImmutable($utc, new DateTimeZone('UTC')))
+        ->setTimezone(new DateTimeZone('Asia/Seoul'))->format('Y-m-d H:i');
+?>
+<h2 style="font-size:15px; margin:28px 0 8px;">변경 이력</h2>
+<?php if ($history === []): ?>
+    <p class="muted">기록된 변경이 없습니다.</p>
+<?php else: ?>
+    <table class="tbl">
+        <thead>
+            <tr>
+                <th style="width:16%;">일시</th>
+                <th style="width:14%;">운영자</th>
+                <th style="width:22%;">항목</th>
+                <th>변경 전</th>
+                <th>변경 후</th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php foreach ($history as $h): ?>
+                <tr>
+                    <td><?= esc($kst((string) $h['created_at'])) ?></td>
+                    <td><?= esc($h['changed_by']) ?></td>
+                    <?php if ($h['action'] === \App\Enums\TaxParameterChangeAction::CreateYear->value): ?>
+                        <td>연도 추가</td>
+                        <td class="muted">-</td>
+                        <td><?= esc($h['new_value']) ?>년 값 복제</td>
+                    <?php else: ?>
+                        <td><?= esc($labels[$h['param_key']] ?? $h['param_key']) ?></td>
+                        <td style="word-break:break-all;"><?= esc($h['old_value']) ?></td>
+                        <td style="word-break:break-all;"><?= esc($h['new_value']) ?></td>
+                    <?php endif; ?>
+                </tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
+<?php endif; ?>
 <?= $this->endSection() ?>
