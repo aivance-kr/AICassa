@@ -22,6 +22,7 @@ class BusinessModel extends Model
         'user_id', 'name', 'owner_name', 'birth_date', 'biz_reg_no',
         'address', 'phone', 'industry_code', 'industry_name',
         'income_type', 'is_manufacturing',
+        'opened_on', 'is_startup_relief', 'is_youth_startup',
     ];
 
     /**
