@@ -25,6 +25,7 @@ use App\Services\TaxParameterService;
 use App\Services\TaxQaService;
 use App\Services\TaxRuleResolver;
 use App\Services\VatCalculatorService;
+use App\Services\WithholdingCalculatorService;
 use CodeIgniter\Config\BaseService;
 
 /**
@@ -52,6 +53,18 @@ class Services extends BaseService
         }
 
         return new VatCalculatorService();
+    }
+
+    /**
+     * 인적용역 원천징수 계산 서비스(지급일 기준 세율).
+     */
+    public static function withholdingCalculator(bool $getShared = true): WithholdingCalculatorService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('withholdingCalculator');
+        }
+
+        return new WithholdingCalculatorService();
     }
 
     /**
