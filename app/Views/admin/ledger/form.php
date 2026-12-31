@@ -40,7 +40,8 @@
     </div>
 
     <label for="entry_date">일자 <span style="color:#dc2626">*</span></label>
-    <input type="date" id="entry_date" name="entry_date" value="<?= esc($val('entry_date')) ?>" required>
+    <input type="date" id="entry_date" name="entry_date" value="<?= esc($val('entry_date')) ?>" aria-describedby="entryDateHelp" required>
+    <small id="entryDateHelp" class="muted" style="display:block; margin-top:4px;">세금계산서는 작성일이 아니라 <strong>공급일</strong>(공급 연월일)을 적으세요. 공급일이 따로 없으면 작성일을 적습니다.</small>
 
     <label for="account_id">계정과목</label>
     <select id="account_id" name="account_id"><!-- JS로 채움 --></select>
