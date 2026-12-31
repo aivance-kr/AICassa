@@ -60,6 +60,23 @@
     <label for="supply_amount">공급가액 <span style="color:#dc2626">*</span></label>
     <input type="text" id="supply_amount" name="supply_amount" inputmode="numeric" value="<?= esc($val('supply_amount')) ?>" required>
 
+    <!-- 도우미 입력에는 name 을 두지 않는다: 장부에는 공급가액(총액)만 저장된다. -->
+    <fieldset id="withholdingHelper" hidden style="border:1px solid #e5e7eb; border-radius:8px; padding:12px 16px; margin-top:12px;">
+        <legend class="muted" style="padding:0 6px;">프리랜서 원천징수 계산(선택)</legend>
+        <p class="muted" style="margin:0 0 8px;">프리랜서 대가라면 공급가액에 <strong>원천징수 전 총액</strong>을 적으세요. 실제로 보낸 금액을 적으면 비용이 실제보다 적게 기록됩니다.</p>
+        <label for="withholding_type">소득 구분</label>
+        <select id="withholding_type">
+            <?php foreach ($withholdingTypes as $type): ?>
+                <option value="<?= $type->value ?>"><?= esc($type->label()) ?></option>
+            <?php endforeach; ?>
+        </select>
+        <label for="withholding_date">대가 지급일</label>
+        <input type="date" id="withholding_date">
+        <small class="muted" style="display:block; margin-top:4px;">세율은 일한 날이 아니라 대가를 지급한 날로 정해집니다.</small>
+        <p id="withholdingResult" aria-live="polite" style="margin:12px 0 0;"></p>
+        <p class="muted" style="margin:8px 0 0;">원천징수는 세금을 미리 떼는 절차입니다. 원천징수액이 줄어도 받는 분이 내는 최종 세금은 그대로입니다.</p>
+    </fieldset>
+
     <label for="evidence_type">증빙유형(비고)</label>
     <select id="evidence_type" name="evidence_type">
         <?php foreach ($evidenceTypes as $ev): ?>
@@ -108,6 +125,68 @@ document.getElementById('supply_amount').addEventListener('input', updateVat);
 document.getElementById('evidence_type').addEventListener('change', updateVat);
 renderAccounts();
 updateVat();
+
+// ── 프리랜서 원천징수 계산 도우미(지급수수료 전용, 저장하지 않음) ──────
+const WITHHOLDING_URL = '/admin/businesses/<?= (int) $bid ?>/ledger/withholding';
+const WITHHOLDING_ACCOUNTS = <?= json_encode($withholdingAccountIds) ?>;
+const withholdingHelper = document.getElementById('withholdingHelper');
+const withholdingDate = document.getElementById('withholding_date');
+const withholdingResult = document.getElementById('withholdingResult');
+const entryDate = document.getElementById('entry_date');
+let withholdingDateEdited = false;
+let withholdingTimer = null;
+let withholdingSeq = 0;
+
+function updateWithholding() {
+    clearTimeout(withholdingTimer);
+    const seq = ++withholdingSeq; // 늦게 도착한 이전 응답은 버린다.
+    withholdingHelper.hidden = !WITHHOLDING_ACCOUNTS.includes(Number(accountSelect.value));
+    withholdingResult.textContent = '';
+    if (withholdingHelper.hidden) {
+        return;
+    }
+    // 지급일을 따로 고르지 않았으면 거래 일자를 따라간다.
+    if (!withholdingDateEdited) {
+        withholdingDate.value = entryDate.value;
+    }
+    const amount = document.getElementById('supply_amount').value.replace(/[, ]/g, '');
+    if (!/^[1-9]\d*$/.test(amount) || !withholdingDate.value) {
+        withholdingResult.textContent = '공급가액과 지급일을 입력하면 계산됩니다.';
+        return;
+    }
+    withholdingTimer = setTimeout(async () => {
+        let message;
+        try {
+            const query = new URLSearchParams({
+                amount,
+                payment_date: withholdingDate.value,
+                income_type: document.getElementById('withholding_type').value,
+            });
+            const res = await fetch(`${WITHHOLDING_URL}?${query}`);
+            const data = await res.json();
+            message = res.ok
+                ? `원천징수액 ${data.total_tax.toLocaleString()}원`
+                    + ` (소득세 ${data.income_tax.toLocaleString()}원 + 지방소득세 ${data.local_income_tax.toLocaleString()}원)`
+                    + ` · 실지급액 ${data.net_amount.toLocaleString()}원`
+                : data.error.message;
+        } catch (e) {
+            message = '원천징수액을 계산하지 못했습니다.';
+        }
+        if (seq === withholdingSeq) {
+            withholdingResult.textContent = message;
+        }
+    }, 250);
+}
+accountSelect.addEventListener('change', updateWithholding);
+document.querySelectorAll('input[name=entry_type]').forEach(r => r.addEventListener('change', updateWithholding));
+document.getElementById('supply_amount').addEventListener('input', updateWithholding);
+document.getElementById('withholding_type').addEventListener('change', updateWithholding);
+entryDate.addEventListener('change', updateWithholding);
+withholdingDate.addEventListener('change', () => {
+    withholdingDateEdited = withholdingDate.value !== '';
+    updateWithholding();
+});
+updateWithholding();
 
 // ── 영수증 사진 AI 판독 → 폼 자동채움 ──────────────────────────────
 const RECOGNIZE_URL = '/admin/businesses/<?= (int) $bid ?>/ledger/receipts/recognize';
@@ -191,6 +270,7 @@ function applyResult(data) {
     }
 
     updateVat();
+    updateWithholding();
 }
 
 // ── 거래내용 → 계정과목 자동추천(수기 입력) ──────────────────────────
@@ -235,6 +315,7 @@ descInput.addEventListener('blur', async () => {
         // 사용자가 그 사이 직접 골랐다면 덮어쓰지 않는다.
         if (!accountSelect.value) {
             accountSelect.value = String(data.account_id);
+            updateWithholding();
         }
         const label = SOURCE_LABEL[data.source] || '추천';
         suggestHint.textContent = `${label}: "${data.account_name}" (확인 후 저장하세요)`;

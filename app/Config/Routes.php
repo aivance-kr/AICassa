@@ -44,6 +44,7 @@ $routes->group('admin', ['filter' => 'session'], static function ($routes): void
         $routes->post('(:num)/ledger', 'Admin\LedgerController::create/$1');
         $routes->post('(:num)/ledger/receipts/recognize', 'Admin\ReceiptOcrController::recognize/$1', ['filter' => ['aiRateLimit', 'aiBudget']]);
         $routes->post('(:num)/ledger/classify-account', 'Admin\AccountClassifierController::suggest/$1', ['filter' => ['aiRateLimit', 'aiBudget']]);
+        $routes->get('(:num)/ledger/withholding', 'Admin\WithholdingController::calculate/$1');
         $routes->get('(:num)/ledger/import', 'Admin\LedgerController::importForm/$1');
         $routes->post('(:num)/ledger/import', 'Admin\LedgerController::import/$1', ['filter' => ['aiRateLimit', 'aiBudget']]);
         $routes->post('(:num)/ledger/import/confirm', 'Admin\LedgerController::importConfirm/$1', ['filter' => ['aiRateLimit', 'aiBudget']]);
