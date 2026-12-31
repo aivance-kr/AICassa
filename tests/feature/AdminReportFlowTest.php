@@ -13,6 +13,7 @@ use CodeIgniter\Shield\Test\AuthenticationTesting;
 use CodeIgniter\Test\CIUnitTestCase;
 use CodeIgniter\Test\DatabaseTestTrait;
 use CodeIgniter\Test\FeatureTestTrait;
+use CodeIgniter\Test\TestResponse;
 use Config\Services;
 
 /**
@@ -94,6 +95,72 @@ final class AdminReportFlowTest extends CIUnitTestCase
 
         $result->assertOK();
         $result->assertDontSee('근로소득 간이지급명세서');
+    }
+
+    /**
+     * 카드·현금영수증 수입만 부가세 포함 금액으로 합산해 예상 공제액을 보여준다.
+     */
+    public function testShowsEstimatedCardSalesCredit(): void
+    {
+        $this->entry('2027-03-10', EntryType::Income, EvidenceType::CreditCard, 1_000_000);
+        $this->entry('2027-08-10', EntryType::Income, EvidenceType::CashReceipt, 2_000_000);
+        $this->entry('2027-08-11', EntryType::Income, EvidenceType::TaxInvoice, 5_000_000);
+        $this->entry('2027-08-12', EntryType::Expense, EvidenceType::CreditCard, 7_000_000);
+
+        $result = $this->statusPage(2027);
+
+        $result->assertOK();
+        $result->assertSee('예상 공제액');
+        $result->assertSee('대상 요건 충족 가정');
+        $result->assertSee('3,300,000');
+        $result->assertSee('42,900');
+        $result->assertSee('1.3%');
+    }
+
+    public function testCardSalesCreditRevertsFrom2028(): void
+    {
+        $this->entry('2028-01-01', EntryType::Income, EvidenceType::CreditCard, 1_000_000);
+
+        $result = $this->statusPage(2028);
+
+        $result->assertSee('11,000');
+        $result->assertSee('1.0%');
+        $result->assertSee('5,000,000');
+    }
+
+    public function testHidesCardSalesCreditWithoutCardSales(): void
+    {
+        $this->entry('2027-08-11', EntryType::Income, EvidenceType::TaxInvoice, 5_000_000);
+
+        $this->statusPage(2027)->assertDontSee('예상 공제액');
+    }
+
+    public function testShowsDeemedInputTaxNoticeOnlyForRestaurants(): void
+    {
+        $this->statusPage(2027)->assertDontSee('의제매입세액공제');
+
+        model(BusinessModel::class)->update($this->businessId, ['industry_code' => '552101']);
+        $this->statusPage(2027)->assertSee('의제매입세액공제');
+
+        model(BusinessModel::class)->update($this->businessId, ['industry_code' => '552201']);
+        $this->statusPage(2027)->assertDontSee('의제매입세액공제');
+    }
+
+    private function statusPage(int $year): TestResponse
+    {
+        return $this->actingAs($this->user)
+            ->get("/admin/businesses/{$this->businessId}/reports/business-status?fiscal_year={$year}");
+    }
+
+    private function entry(string $date, EntryType $type, EvidenceType $evidence, int $amount): void
+    {
+        (new LedgerService())->create((int) $this->user->id, $this->businessId, new LedgerData(
+            entryDate: $date,
+            entryType: $type,
+            description: 'x',
+            supplyAmount: $amount,
+            evidenceType: $evidence,
+        ));
     }
 
     private function expense(string $date, string $account): void

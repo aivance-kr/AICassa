@@ -26,6 +26,7 @@ use App\Services\TaxParameterService;
 use App\Services\TaxQaService;
 use App\Services\TaxRuleResolver;
 use App\Services\VatCalculatorService;
+use App\Services\VatCreditService;
 use App\Services\WithholdingCalculatorService;
 use CodeIgniter\Config\BaseService;
 
@@ -78,6 +79,18 @@ class Services extends BaseService
         }
 
         return new TaxDeadlineService();
+    }
+
+    /**
+     * 카드매출 부가세 예상 공제액·의제매입 안내 서비스.
+     */
+    public static function vatCreditService(bool $getShared = true): VatCreditService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('vatCreditService');
+        }
+
+        return new VatCreditService();
     }
 
     /**
