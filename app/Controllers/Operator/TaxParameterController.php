@@ -36,8 +36,9 @@ final class TaxParameterController extends BaseOperatorController
         }
 
         return $this->render('operator/tax_parameters/show', [
-            'year'   => $year,
-            'params' => $params,
+            'year'    => $year,
+            'params'  => $params,
+            'history' => service('taxParameterService')->historyForYear($year),
         ]);
     }
 
@@ -67,7 +68,7 @@ final class TaxParameterController extends BaseOperatorController
         $values = (array) $this->request->getPost('params');
 
         try {
-            service('taxParameterService')->bulkUpsert($year, $values);
+            service('taxParameterService')->bulkUpsert($year, $values, $this->operatorId());
         } catch (NotFoundException $e) {
             return redirect()->to(self::BASE)->with('error', $e->getMessage());
         } catch (ValidationException $e) {
@@ -90,14 +91,24 @@ final class TaxParameterController extends BaseOperatorController
         $year = (int) $this->request->getPost('fiscal_year');
 
         try {
-            service('taxParameterService')->createYear($year);
+            service('taxParameterService')->createYear($year, $this->operatorId());
         } catch (AlreadyExistsException $e) {
             return redirect()->to(self::BASE)->with('error', $e->getMessage());
         } catch (NotFoundException $e) {
             return redirect()->to(self::BASE)->with('error', $e->getMessage());
+        } catch (ValidationException $e) {
+            return redirect()->to(self::BASE)->with('errors', $e->errors());
         }
 
         return redirect()->to(self::BASE . '/' . $year . '/edit')
             ->with('message', "{$year}년을 추가했습니다. 값을 확인·수정하세요.");
+    }
+
+    /**
+     * 이력에 남길 로그인 운영자 아이디.
+     */
+    private function operatorId(): string
+    {
+        return (string) session()->get('operator_id');
     }
 }

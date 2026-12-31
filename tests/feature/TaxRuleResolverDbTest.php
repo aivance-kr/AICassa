@@ -53,8 +53,8 @@ final class TaxRuleResolverDbTest extends CIUnitTestCase
     public function testOperatorChangeFlowsIntoResolution(): void
     {
         $params = new TaxParameterService();
-        $params->createYear(2025);                          // 2023 값 복제
-        $params->bulkUpsert(2025, ['vat_divisor' => '11']); // 2025부터 부가세 제수 변경
+        $params->createYear(2025, 'op1');                          // 2023 값 복제
+        $params->bulkUpsert(2025, ['vat_divisor' => '11'], 'op1'); // 2025부터 부가세 제수 변경
 
         // 새 리졸버 인스턴스(요청 단위 캐시 회피)로 확인
         $this->assertSame(11, $this->resolver()->forYear(2025)->vatDivisor);
