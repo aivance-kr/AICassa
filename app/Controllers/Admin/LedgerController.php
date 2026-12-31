@@ -6,6 +6,7 @@ use App\DTOs\LedgerData;
 use App\Enums\AccountCategory;
 use App\Enums\EntryType;
 use App\Enums\EvidenceType;
+use App\Enums\WithholdingIncomeType;
 use App\Exceptions\NotFoundException;
 use App\Exceptions\ValidationException;
 use App\Libraries\SpreadsheetReader;
@@ -20,6 +21,11 @@ use RuntimeException;
  */
 class LedgerController extends BaseAdminController
 {
+    /**
+     * 원천징수 도우미를 노출할 계정과목명(AccountSeeder 기준).
+     */
+    private const WITHHOLDING_ACCOUNT = '지급수수료';
+
     /**
      * 장부 목록(필터 + 합계).
      */
@@ -413,15 +419,22 @@ class LedgerController extends BaseAdminController
     {
         $accounts = model(AccountModel::class);
         $isMfg    = (bool) $business['is_manufacturing'];
+        $expenses = $accounts->forCategory(AccountCategory::Expense, $isMfg);
+
+        // 원천징수 도우미는 이 계정과목을 골랐을 때만 보인다.
+        $withholdingAccounts = array_filter($expenses, static fn (array $a): bool => $a['name'] === self::WITHHOLDING_ACCOUNT);
 
         return [
             'business'        => $business,
             'entry'           => $entry,
             'incomeAccounts'  => $accounts->forCategory(AccountCategory::Income),
-            'expenseAccounts' => $accounts->forCategory(AccountCategory::Expense, $isMfg),
+            'expenseAccounts' => $expenses,
             'partners'        => model(PartnerModel::class)->forBusiness((int) $business['id']),
             'evidenceTypes'   => EvidenceType::cases(),
             'entryTypes'      => [EntryType::Income, EntryType::Expense],
+
+            'withholdingAccountIds' => array_map(intval(...), array_column($withholdingAccounts, 'id')),
+            'withholdingTypes'      => WithholdingIncomeType::cases(),
         ];
     }
 
