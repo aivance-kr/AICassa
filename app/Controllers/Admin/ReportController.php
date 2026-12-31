@@ -34,10 +34,11 @@ class ReportController extends BaseAdminController
         $statement = service('summaryService')->monthlyStatement($this->authUserId(), $businessId, $year);
 
         return $this->render('admin/reports/business_status', [
-            'business'  => $business,
-            'statement' => $statement,
-            'years'     => $years,
-            'year'      => $year,
+            'business'    => $business,
+            'statement'   => $statement,
+            'years'       => $years,
+            'year'        => $year,
+            'wageNotices' => service('taxDeadlineService')->wageStatementNotices($year, $statement['wage_months']),
         ]);
     }
 

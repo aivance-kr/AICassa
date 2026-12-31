@@ -10,6 +10,11 @@ use App\Enums\EntryType;
  */
 final class SummaryService
 {
+    /**
+     * 간이지급명세서 제출 대상 급여로 보는 비용 계정
+     */
+    private const WAGE_ACCOUNT = '급료';
+
     private LedgerService $ledger;
 
     public function __construct(?LedgerService $ledger = null)
@@ -24,7 +29,8 @@ final class SummaryService
      *     year: int,
      *     months: array<int, array{income:int, income_vat:int, expense:int, expense_vat:int, asset:int, asset_vat:int}>,
      *     quarters: array<int, array{income:int, income_vat:int, expense:int, expense_vat:int, asset:int, asset_vat:int}>,
-     *     total: array{income:int, income_vat:int, expense:int, expense_vat:int, asset:int, asset_vat:int}
+     *     total: array{income:int, income_vat:int, expense:int, expense_vat:int, asset:int, asset_vat:int},
+     *     wage_months: list<int>
      * }
      */
     public function monthlyStatement(int $userId, int $businessId, int $fiscalYear): array
@@ -32,7 +38,8 @@ final class SummaryService
         // listForBusiness 가 사업장 소유권을 검증한다.
         $entries = $this->ledger->listForBusiness($userId, $businessId, ['fiscal_year' => $fiscalYear]);
 
-        $months = [];
+        $months     = [];
+        $wageMonths = [];
 
         for ($m = 1; $m <= 12; $m++) {
             $months[$m] = $this->emptyBucket();
@@ -44,7 +51,13 @@ final class SummaryService
                 continue;
             }
             $this->accumulate($months[$month], $entry);
+
+            if ($entry['entry_type'] === EntryType::Expense->value && $entry['account_name'] === self::WAGE_ACCOUNT) {
+                $wageMonths[$month] = $month;
+            }
         }
+
+        sort($wageMonths);
 
         $quarters = [];
 
@@ -64,10 +77,11 @@ final class SummaryService
         }
 
         return [
-            'year'     => $fiscalYear,
-            'months'   => $months,
-            'quarters' => $quarters,
-            'total'    => $total,
+            'year'        => $fiscalYear,
+            'months'      => $months,
+            'quarters'    => $quarters,
+            'total'       => $total,
+            'wage_months' => $wageMonths,
         ];
     }
 

@@ -74,6 +74,9 @@ final class AdminTaxFormFlowTest extends CIUnitTestCase
 
         $res->assertOK();
         $res->assertSee('9,000,000'); // 소득금액 = 1,000만 − 100만
+        // 기한 후 신고 감면 안내(국세기본법 제48조)
+        $res->assertSee('무신고가산세를 75% 감면');
+        $res->assertSee('납부지연가산세는 감면 대상이 아닙니다');
     }
 
     public function testSaveInventoryAffectsCostOfGoods(): void

@@ -19,6 +19,7 @@ use App\Services\LedgerService;
 use App\Services\PartnerService;
 use App\Services\ReceiptOcrService;
 use App\Services\SummaryService;
+use App\Services\TaxDeadlineService;
 use App\Services\TaxFormExporter;
 use App\Services\TaxFormService;
 use App\Services\TaxParameterService;
@@ -65,6 +66,18 @@ class Services extends BaseService
         }
 
         return new WithholdingCalculatorService();
+    }
+
+    /**
+     * 세무 마감일 계산 서비스.
+     */
+    public static function taxDeadlineService(bool $getShared = true): TaxDeadlineService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('taxDeadlineService');
+        }
+
+        return new TaxDeadlineService();
     }
 
     /**
