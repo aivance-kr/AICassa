@@ -87,6 +87,26 @@ final class ReceiptOcrServiceTest extends CIUnitTestCase
     }
 
     /**
+     * 세금계산서는 작성일이 아닌 공급일을 거래일자로 채택하도록 프롬프트에 명시한다.
+     */
+    public function testPromptPrefersSupplyDateForTaxInvoice(): void
+    {
+        $text   = '{"entry_type":"expense","entry_date":"2027-07-31","description":"사무용품","supply_amount":45000}';
+        $body   = (string) json_encode(['content' => [['type' => 'text', 'text' => $text]]]);
+        $client = $this->makeClient(200, $body);
+
+        $service = new ReceiptOcrService(
+            ai: new AnthropicClient($client, 'test-key', 'claude-sonnet-5', 25),
+            classifier: new AccountClassifierService(), // AI 폴백 비활성(네트워크 차단)
+        );
+        $service->recognize($this->userId, $this->businessId, $this->fakeFile());
+
+        $sent = (string) json_encode($client->sentOptions, JSON_UNESCAPED_UNICODE);
+        $this->assertStringContainsString('작성일과 공급일이 모두 보이면 entry_date 는 공급일', $sent);
+        $this->assertStringContainsString('공급일이 없으면 작성일', $sent);
+    }
+
+    /**
      * 미등록 거래처는 id 를 채우지 않고 이름(hint)만 남긴다.
      */
     public function testRecognizeLeavesUnknownPartnerUnmatched(): void
@@ -187,6 +207,11 @@ final class ReceiptOcrServiceTest extends CIUnitTestCase
     private function makeClient(int $status, string $body): CURLRequest
     {
         return new class ($status, $body) extends CURLRequest {
+            /**
+             * @var array<string, mixed> 마지막 요청 옵션(프롬프트 검증용)
+             */
+            public array $sentOptions = [];
+
             public function __construct(private int $stubStatus, private string $stubBody)
             {
                 // 부모 생성자(네트워크 설정)는 건너뛴다.
@@ -194,6 +219,8 @@ final class ReceiptOcrServiceTest extends CIUnitTestCase
 
             public function request($method, string $url, array $options = []): ResponseInterface
             {
+                $this->sentOptions = $options;
+
                 $response = new Response(config('App'));
                 $response->setStatusCode($this->stubStatus);
                 $response->setBody($this->stubBody);

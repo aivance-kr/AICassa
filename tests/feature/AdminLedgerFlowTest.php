@@ -109,6 +109,15 @@ final class AdminLedgerFlowTest extends CIUnitTestCase
         $this->assertCount(2, $svc->listForBusiness((int) $this->user->id, $this->businessId));
     }
 
+    public function testFormGuidesSupplyDateForTaxInvoice(): void
+    {
+        $body = (string) $this->actingAs($this->user)
+            ->get("/admin/businesses/{$this->businessId}/ledger/new")->response()->getBody();
+
+        $this->assertStringContainsString('aria-describedby="entryDateHelp"', $body);
+        $this->assertStringContainsString('작성일이 아니라 <strong>공급일</strong>', $body);
+    }
+
     public function testFormExposesWithholdingHelperForFeeAccountOnly(): void
     {
         $feeId = (int) model(AccountModel::class)->where('name', '지급수수료')->first()['id'];

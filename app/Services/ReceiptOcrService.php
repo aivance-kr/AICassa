@@ -226,6 +226,7 @@ final class ReceiptOcrService
             규칙:
             - account_name 은 반드시 아래 목록의 문자열과 100% 동일해야 하며, 확신이 없으면 null.
             - 값을 읽을 수 없으면 문자열은 빈 값, 숫자는 0, 선택 항목은 null.
+            - 세금계산서에 작성일과 공급일이 모두 보이면 entry_date 는 공급일(공급 연월일)로 한다. 공급일이 없으면 작성일을 쓴다.
             수입 계정과목: {$incomeList}
             비용 계정과목: {$expenseList}
             PROMPT;
