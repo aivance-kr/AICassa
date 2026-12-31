@@ -175,9 +175,16 @@ final class TaxFormServiceTest extends CIUnitTestCase
         $this->assertSame('2024-v1', $v2024['version']);
         $this->assertTrue($v2024['supported']);
 
+        // 2025년 이하 귀속의 서식 버전은 새 버전을 추가해도 바뀌지 않는다
+        $this->assertSame('2023-v1', $this->service->formVersion(2023)['version']);
+        $this->assertSame('2025-v1', $this->service->formVersion(2025)['version']);
+
+        $this->assertSame('2026-v1', $this->service->formVersion(2026)['version']);
+        $this->assertSame('2027-v1', $this->service->formVersion(2027)['version']);
+
         // 맵에 없는 미래 연도 → 최신 버전으로 폴백
         $future = $this->service->formVersion(2999);
-        $this->assertSame('2025-v1', $future['version']);
+        $this->assertSame('2027-v1', $future['version']);
 
         // 지원 하한 이전 연도 → 미지원 플래그
         $old = $this->service->formVersion(2000);
