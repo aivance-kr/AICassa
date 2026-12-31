@@ -32,13 +32,17 @@ class ReportController extends BaseAdminController
             : ($years[0] ?? (int) date('Y'));
 
         $statement = service('summaryService')->monthlyStatement($this->authUserId(), $businessId, $year);
+        $vatCredit = service('vatCreditService');
+        $yearEnd   = sprintf('%04d-12-31', $year);
 
         return $this->render('admin/reports/business_status', [
-            'business'    => $business,
-            'statement'   => $statement,
-            'years'       => $years,
-            'year'        => $year,
-            'wageNotices' => service('taxDeadlineService')->wageStatementNotices($year, $statement['wage_months']),
+            'business'               => $business,
+            'statement'              => $statement,
+            'years'                  => $years,
+            'year'                   => $year,
+            'wageNotices'            => service('taxDeadlineService')->wageStatementNotices($year, $statement['wage_months']),
+            'cardCredit'             => $statement['card_sales'] > 0 ? $vatCredit->estimateCardSales($yearEnd, $statement['card_sales']) : null,
+            'showsDeemedInputNotice' => $vatCredit->showsDeemedInputNotice($business['industry_code'] ?? null, $yearEnd),
         ]);
     }
 
