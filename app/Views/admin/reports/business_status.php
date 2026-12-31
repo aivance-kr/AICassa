@@ -34,6 +34,23 @@
     </form>
 </div>
 
+<?php if ($wageNotices !== []): ?>
+<div style="background:#fff; border:1px solid var(--border); border-radius:8px; padding:14px 16px; margin-bottom:20px; font-size:13px;">
+    <strong>근로소득 간이지급명세서 제출 마감</strong>
+    <p class="muted" style="margin:6px 0 8px; font-size:12px;">급료를 지급한 달의 다음 달 말일까지 제출합니다(소득세법 제164조의3). 말일이 토·일·공휴일이면 그다음 날까지입니다(국세기본법 제5조).</p>
+    <ul style="margin:0; padding-left:18px;">
+        <?php foreach ($wageNotices as $notice): ?>
+            <li>
+                <?= (int) $notice['month'] ?>월 지급분: <strong><?= esc($notice['deadline']) ?></strong>까지
+                <?php if ($notice['grace_until'] !== null): ?>
+                    <span class="muted">· 가산세 유예: <?= $notice['half_year_payer_only'] ? '원천세 반기납부 사업자는 ' : '' ?><?= esc($notice['grace_until']) ?>까지 제출하면 미제출·지연 가산세 없음</span>
+                <?php endif; ?>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+</div>
+<?php endif; ?>
+
 <style>
     table.stmt { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--border); border-radius:8px; overflow:hidden; font-size:13px; }
     table.stmt th, table.stmt td { padding:8px 10px; border-bottom:1px solid var(--border); text-align:center; }

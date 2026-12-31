@@ -20,6 +20,9 @@
         · <span style="color:#dc2626;">⚠ 이 귀속연도는 서식 정확성이 보장되지 않습니다</span>
     <?php endif; ?>
 </p>
+<p class="muted" style="margin:-4px 0 12px; font-size:12px;">
+    신고기한을 넘겼다면: 2027년 1월 1일 이후 신고분부터 기한 후 1주일 이내에 신고하면 무신고가산세를 75% 감면합니다(국세기본법 제48조). 납부지연가산세는 감면 대상이 아닙니다.
+</p>
 
 <div class="toolbar">
     <form method="get" style="display:flex; gap:8px; align-items:center;">
