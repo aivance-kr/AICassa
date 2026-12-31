@@ -39,7 +39,8 @@
     </div>
 
     <h1>종합소득세 신고서식</h1>
-    <div class="meta">귀속연도: <?= (int) $year ?>년 · 서식버전: <?= esc($formVersion['version']) ?></div>
+    <div class="meta">귀속연도: <?= (int) $year ?>년 · 서식버전: <?= esc($formVersion['version']) ?> · 적용 세법 기준연도: <?= (int) $formVersion['rule_effective_year'] ?>년</div>
+    <div class="meta"><?= view('partials/tax_disclaimer') ?></div>
 
     <!-- 인적사항 -->
     <h2>인적사항</h2>

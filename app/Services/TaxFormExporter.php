@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Config\TaxForm;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
@@ -22,14 +23,14 @@ final class TaxFormExporter
      * @param array<string, mixed>                                                                                                  $statement    TaxFormService::incomeStatement
      * @param list<array{name:string, method:string|null, acquisition_cost:int, depreciation:int, accumulated:int, book_value:int}> $depreciation
      */
-    public function spreadsheet(array $business, array $statement, array $depreciation, int $year, ?string $version = null): Spreadsheet
+    public function spreadsheet(array $business, array $statement, array $depreciation, int $year, ?string $version = null, ?int $ruleYear = null): Spreadsheet
     {
         $book = new Spreadsheet();
         $book->getProperties()
             ->setTitle('종합소득세 신고서식')
             ->setCreator('AICassa');
 
-        $this->buildIncomeStatement($book->getActiveSheet(), $business, $statement, $year, $version);
+        $this->buildIncomeStatement($book->getActiveSheet(), $business, $statement, $year, $version, $ruleYear);
         $this->buildExpenseDetail($book->createSheet(), $statement, $year);
         $this->buildDepreciation($book->createSheet(), $depreciation, $year);
 
@@ -44,15 +45,17 @@ final class TaxFormExporter
      * @param array<string, mixed> $business
      * @param array<string, mixed> $statement
      */
-    private function buildIncomeStatement(Worksheet $sheet, array $business, array $statement, int $year, ?string $version = null): void
+    private function buildIncomeStatement(Worksheet $sheet, array $business, array $statement, int $year, ?string $version = null, ?int $ruleYear = null): void
     {
         $sheet->setTitle('소득금액계산서');
         $sheet->setCellValue('A1', "간편장부 소득금액계산서 ({$year} 귀속)");
         $sheet->mergeCells('A1:B1');
 
         if ($version !== null) {
-            $sheet->setCellValue('C1', "서식버전 {$version}");
+            $ruleLabel = $ruleYear !== null ? " · 적용 세법 기준연도 {$ruleYear}년" : '';
+            $sheet->setCellValue('C1', "서식버전 {$version}{$ruleLabel}");
         }
+        $sheet->setCellValue('C2', config(TaxForm::class)->disclaimer);
 
         // 인적사항
         $sheet->setCellValue('A3', '성명');

@@ -63,6 +63,8 @@ final class AdminTaxFormExportTest extends CIUnitTestCase
         $res->assertOK();
         $res->assertSee('종합소득세 신고서식');
         $res->assertSee('10,000,000');
+        $res->assertSee('적용 세법 기준연도: 2023년');
+        $res->assertSee('세무대리 서비스가 아니며, 신고 세액을 확정하지 않습니다');
     }
 
     public function testExcelDownloadsWithCorrectHeaders(): void

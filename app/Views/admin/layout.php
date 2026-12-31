@@ -99,6 +99,7 @@
         <?php endif; ?>
 
         <?= $this->renderSection('content') ?>
+        <p class="muted" style="margin-top:32px; font-size:12px;"><?= view('partials/tax_disclaimer') ?></p>
     </main>
     <?= $this->renderSection('scripts') ?>
 </body>
