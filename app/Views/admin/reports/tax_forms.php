@@ -23,6 +23,11 @@
 <p class="muted" style="margin:-4px 0 12px; font-size:12px;">
     신고기한을 넘겼다면: 2027년 1월 1일 이후 신고분부터 기한 후 1주일 이내에 신고하면 무신고가산세를 75% 감면합니다(국세기본법 제48조). 납부지연가산세는 감면 대상이 아닙니다.
 </p>
+<div style="border:1px solid #bfdbfe; background:#eff6ff; border-radius:8px; padding:12px 16px; margin-bottom:16px; font-size:13px;">
+    <strong>창업중소기업 세액감면을 받는 사업자</strong>
+    <p style="margin:6px 0 0;">2027년 귀속분(2028년 5월 신고)부터 장부 없이 추계로 신고하면 창업중소기업 세액감면을 받을 수 없습니다(조세특례제한법 제128조). 간편장부대상자가 이 장부로 신고하면 추계신고에 해당하지 않습니다.</p>
+    <p class="muted" style="margin:6px 0 0; font-size:12px;">복식부기의무자는 복식장부로 신고해야 합니다. 업종·지역 등 다른 감면 요건은 별도로 확인하세요.</p>
+</div>
 
 <div class="toolbar">
     <form method="get" style="display:flex; gap:8px; align-items:center;">
