@@ -18,6 +18,9 @@ final readonly class BusinessData
         public ?string $industryName = null,
         public ?string $incomeType = null,
         public bool $isManufacturing = false,
+        public ?string $openedOn = null,
+        public bool $isStartupRelief = false,
+        public bool $isYouthStartup = false,
     ) {
     }
 
@@ -37,6 +40,9 @@ final readonly class BusinessData
             industryName: self::nullableString($data['industry_name'] ?? null),
             incomeType: self::nullableString($data['income_type'] ?? null),
             isManufacturing: (bool) ($data['is_manufacturing'] ?? false),
+            openedOn: self::nullableString($data['opened_on'] ?? null),
+            isStartupRelief: (bool) ($data['is_startup_relief'] ?? false),
+            isYouthStartup: (bool) ($data['is_youth_startup'] ?? false),
         );
     }
 
@@ -48,16 +54,19 @@ final readonly class BusinessData
     public function toDatabaseArray(): array
     {
         return [
-            'name'             => $this->name,
-            'owner_name'       => $this->ownerName,
-            'birth_date'       => $this->birthDate,
-            'biz_reg_no'       => $this->bizRegNo,
-            'address'          => $this->address,
-            'phone'            => $this->phone,
-            'industry_code'    => $this->industryCode,
-            'industry_name'    => $this->industryName,
-            'income_type'      => $this->incomeType,
-            'is_manufacturing' => $this->isManufacturing ? 1 : 0,
+            'name'              => $this->name,
+            'owner_name'        => $this->ownerName,
+            'birth_date'        => $this->birthDate,
+            'biz_reg_no'        => $this->bizRegNo,
+            'address'           => $this->address,
+            'phone'             => $this->phone,
+            'industry_code'     => $this->industryCode,
+            'industry_name'     => $this->industryName,
+            'income_type'       => $this->incomeType,
+            'is_manufacturing'  => $this->isManufacturing ? 1 : 0,
+            'opened_on'         => $this->openedOn,
+            'is_startup_relief' => $this->isStartupRelief ? 1 : 0,
+            'is_youth_startup'  => $this->isYouthStartup ? 1 : 0,
         ];
     }
 

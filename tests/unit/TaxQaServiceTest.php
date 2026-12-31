@@ -30,6 +30,16 @@ final class TaxQaServiceTest extends CIUnitTestCase
         $this->assertStringContainsString('부가세', $hits[0]['heading']);
     }
 
+    public function testShippedDocsCoverStartupTaxRelief(): void
+    {
+        // 실제 배포 문서로 검색한다 — 창업감면 질문의 1순위 근거가 안내 문서여야 한다
+        $hits = (new TaxQaService())->retrieve('창업중소기업 세액감면은 추계신고해도 받을 수 있나요?');
+
+        $this->assertNotSame([], $hits);
+        $this->assertSame('창업중소기업_세액감면_안내.md', $hits[0]['doc']);
+        $this->assertStringContainsString('2027년 귀속분', $hits[0]['body']);
+    }
+
     public function testCodeFenceHashIsNotTreatedAsHeading(): void
     {
         // '# 아래는 코드 주석' 이 별도 섹션 제목으로 잘리지 않고 감가상각 섹션 본문에 남아야 한다.
