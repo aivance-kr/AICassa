@@ -108,7 +108,7 @@
 | 테이블 | 주요 컬럼 | 설명 |
 |---|---|---|
 | `users` | id, email, password_hash, … | 인증 (Shield) |
-| `businesses` | id, user_id, 상호, 소재지, 사업자번호, 업종, 주업종코드, 소득종류, 제조업여부 | 사업장(테넌트 하위 단위) |
+| `businesses` | id, user_id, 상호, 소재지, 사업자번호, 업종, 주업종코드, 소득종류, 제조업여부, 개업일, 창업감면대상여부, 청년창업여부 | 사업장(테넌트 하위 단위) |
 | `partners` | id, business_id, 상호, 사업자번호(UNIQUE), 연락처 | 거래처 |
 | `accounts` | id, 구분(수입/비용/자산), 대분류, 소분류 | 계정과목 (시드) |
 | `ledger_entries` | id, business_id, 귀속연도, 일자, account_id, 거래내용, partner_id, 공급가액, 부가세, 증빙유형, 유형(수입/비용/자산) | **핵심 거래 테이블** |

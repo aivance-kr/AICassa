@@ -263,7 +263,7 @@ $flashMsg    = session()->getFlashdata('message');
 
     <footer>
         <div>© <?= date('Y') ?> AICassa 간편장부. 국세청 간편장부 제도 기반 웹 ERP.</div>
-        <div>본 서비스의 계산 결과는 참고용이며 최종 신고 전 세무 전문가 확인을 권장합니다.</div>
+        <div><?= view('partials/tax_disclaimer') ?></div>
     </footer>
 
     <script>

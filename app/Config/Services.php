@@ -19,12 +19,15 @@ use App\Services\LedgerService;
 use App\Services\PartnerService;
 use App\Services\ReceiptOcrService;
 use App\Services\SummaryService;
+use App\Services\TaxDeadlineService;
 use App\Services\TaxFormExporter;
 use App\Services\TaxFormService;
 use App\Services\TaxParameterService;
 use App\Services\TaxQaService;
 use App\Services\TaxRuleResolver;
 use App\Services\VatCalculatorService;
+use App\Services\VatCreditService;
+use App\Services\WithholdingCalculatorService;
 use CodeIgniter\Config\BaseService;
 
 /**
@@ -52,6 +55,42 @@ class Services extends BaseService
         }
 
         return new VatCalculatorService();
+    }
+
+    /**
+     * 인적용역 원천징수 계산 서비스(지급일 기준 세율).
+     */
+    public static function withholdingCalculator(bool $getShared = true): WithholdingCalculatorService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('withholdingCalculator');
+        }
+
+        return new WithholdingCalculatorService();
+    }
+
+    /**
+     * 세무 마감일 계산 서비스.
+     */
+    public static function taxDeadlineService(bool $getShared = true): TaxDeadlineService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('taxDeadlineService');
+        }
+
+        return new TaxDeadlineService();
+    }
+
+    /**
+     * 카드매출 부가세 예상 공제액·의제매입 안내 서비스.
+     */
+    public static function vatCreditService(bool $getShared = true): VatCreditService
+    {
+        if ($getShared) {
+            return static::getSharedInstance('vatCreditService');
+        }
+
+        return new VatCreditService();
     }
 
     /**

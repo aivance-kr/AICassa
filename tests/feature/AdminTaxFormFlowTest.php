@@ -74,6 +74,12 @@ final class AdminTaxFormFlowTest extends CIUnitTestCase
 
         $res->assertOK();
         $res->assertSee('9,000,000'); // 소득금액 = 1,000만 − 100만
+        // 기한 후 신고 감면 안내(국세기본법 제48조)
+        $res->assertSee('무신고가산세를 75% 감면');
+        $res->assertSee('납부지연가산세는 감면 대상이 아닙니다');
+        // 창업중소기업 세액감면 추계신고 배제 안내(조세특례제한법 제128조)
+        $res->assertSee('장부 없이 추계로 신고하면 창업중소기업 세액감면을 받을 수 없습니다');
+        $res->assertSee('복식부기의무자는 복식장부로 신고해야 합니다');
     }
 
     public function testSaveInventoryAffectsCostOfGoods(): void
@@ -103,5 +109,23 @@ final class AdminTaxFormFlowTest extends CIUnitTestCase
         $s = (new TaxFormService())->incomeStatement((int) $this->user->id, $this->businessId, 2024);
         $this->assertSame(9_000_000, $s['adjusted_revenue']);  // ⑭ = 1000만 −100만
         $this->assertSame(9_500_000, $s['income_amount']);     // ㉒ = 900만 +50만
+    }
+
+    /**
+     * 적용 세법 기준연도와 세무대리 아님 고지가 신고서식 화면에 보인다.
+     */
+    public function testShowsRuleYearAndDisclaimer(): void
+    {
+        $res = $this->actingAs($this->user)
+            ->get("/admin/businesses/{$this->businessId}/reports/tax-forms?fiscal_year=2024");
+
+        $res->assertOK();
+        $res->assertSee('적용 세법 기준연도: <strong>2023년</strong>');
+        $res->assertSee('세무대리 서비스가 아니며, 신고 세액을 확정하지 않습니다');
+    }
+
+    public function testLandingShowsDisclaimer(): void
+    {
+        $this->get('/')->assertSee('세무대리 서비스가 아니며, 신고 세액을 확정하지 않습니다');
     }
 }

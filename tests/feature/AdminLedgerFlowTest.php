@@ -108,4 +108,70 @@ final class AdminLedgerFlowTest extends CIUnitTestCase
 
         $this->assertCount(2, $svc->listForBusiness((int) $this->user->id, $this->businessId));
     }
+
+    public function testFormGuidesSupplyDateForTaxInvoice(): void
+    {
+        $body = (string) $this->actingAs($this->user)
+            ->get("/admin/businesses/{$this->businessId}/ledger/new")->response()->getBody();
+
+        $this->assertStringContainsString('aria-describedby="entryDateHelp"', $body);
+        $this->assertStringContainsString('작성일이 아니라 <strong>공급일</strong>', $body);
+    }
+
+    public function testFormExposesWithholdingHelperForFeeAccountOnly(): void
+    {
+        $feeId = (int) model(AccountModel::class)->where('name', '지급수수료')->first()['id'];
+
+        $body = (string) $this->actingAs($this->user)
+            ->get("/admin/businesses/{$this->businessId}/ledger/new")->response()->getBody();
+
+        $this->assertStringContainsString('id="withholdingHelper" hidden', $body);
+        $this->assertStringContainsString("WITHHOLDING_ACCOUNTS = [{$feeId}];", $body);
+        $this->assertStringContainsString('원천징수 전 총액', $body);
+        $this->assertStringContainsString('최종 세금은 그대로', $body);
+    }
+
+    public function testWithholdingEndpointReturnsCalculationWithoutTouchingLedger(): void
+    {
+        $ledger = new LedgerService();
+        $ledger->create((int) $this->user->id, $this->businessId, new LedgerData(
+            entryDate: '2024-05-01',
+            entryType: EntryType::Expense,
+            description: '과거 외주비',
+            supplyAmount: 1_000_000,
+            evidenceType: EvidenceType::Other,
+        ));
+        $before = $ledger->listForBusiness((int) $this->user->id, $this->businessId);
+
+        $result = $this->actingAs($this->user)->get("/admin/businesses/{$this->businessId}/ledger/withholding", [
+            'amount' => '1000000', 'payment_date' => '2027-01-01', 'income_type' => 'personal_service',
+        ]);
+
+        $result->assertOK();
+        $result->assertJSONFragment(['total_tax' => 22_000, 'net_amount' => 978_000]);
+        $this->assertSame($before, $ledger->listForBusiness((int) $this->user->id, $this->businessId));
+    }
+
+    public function testWithholdingEndpointRejectsInvalidInput(): void
+    {
+        $valid = ['amount' => '1000000', 'payment_date' => '2027-01-01', 'income_type' => 'personal_service'];
+
+        foreach ([['amount' => '0'], ['payment_date' => '2027-02-30'], ['income_type' => 'unknown']] as $invalid) {
+            $this->actingAs($this->user)
+                ->get("/admin/businesses/{$this->businessId}/ledger/withholding", $invalid + $valid)
+                ->assertStatus(422);
+        }
+    }
+
+    public function testWithholdingEndpointHidesOtherUsersBusiness(): void
+    {
+        $businesses = model(BusinessModel::class);
+        $users      = new UserModel();
+        $users->save(new User(['username' => 'other1', 'email' => 'other@test.com', 'password' => 'secret12345']));
+        $businesses->insert(['user_id' => $users->getInsertID(), 'name' => '남의상회']);
+
+        $this->actingAs($this->user)->get('/admin/businesses/' . $businesses->getInsertID() . '/ledger/withholding', [
+            'amount' => '1000000', 'payment_date' => '2027-01-01', 'income_type' => 'personal_service',
+        ])->assertStatus(404);
+    }
 }

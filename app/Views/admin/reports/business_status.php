@@ -34,6 +34,44 @@
     </form>
 </div>
 
+<?php if ($wageNotices !== []): ?>
+<div style="background:#fff; border:1px solid var(--border); border-radius:8px; padding:14px 16px; margin-bottom:20px; font-size:13px;">
+    <strong>근로소득 간이지급명세서 제출 마감</strong>
+    <p class="muted" style="margin:6px 0 8px; font-size:12px;">급료를 지급한 달의 다음 달 말일까지 제출합니다(소득세법 제164조의3). 말일이 토·일·공휴일이면 그다음 날까지입니다(국세기본법 제5조).</p>
+    <ul style="margin:0; padding-left:18px;">
+        <?php foreach ($wageNotices as $notice): ?>
+            <li>
+                <?= (int) $notice['month'] ?>월 지급분: <strong><?= esc($notice['deadline']) ?></strong>까지
+                <?php if ($notice['grace_until'] !== null): ?>
+                    <span class="muted">· 가산세 유예: <?= $notice['half_year_payer_only'] ? '원천세 반기납부 사업자는 ' : '' ?><?= esc($notice['grace_until']) ?>까지 제출하면 미제출·지연 가산세 없음</span>
+                <?php endif; ?>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+</div>
+<?php endif; ?>
+
+<?php if ($cardCredit !== null): ?>
+<div style="background:#fff; border:1px solid var(--border); border-radius:8px; padding:14px 16px; margin-bottom:20px; font-size:13px;">
+    <strong>신용카드 등 매출세액공제 예상 공제액</strong> <span class="muted">(대상 요건 충족 가정)</span>
+    <p style="margin:6px 0 8px;">
+        <strong><?= $money($cardCredit['credit']) ?>원</strong>
+        <span class="muted">= 카드·현금영수증 매출 <?= $money($cardCredit['sales']) ?>원(부가세 포함) × <?= number_format($cardCredit['rate_per_mille'] / 10, 1) ?>%, 연 한도 <?= $money($cardCredit['limit']) ?>원<?= $cardCredit['limited'] ? ' 적용' : '' ?></span>
+    </p>
+    <ul class="muted" style="margin:0; padding-left:18px; font-size:12px;">
+        <li>대상: 소비자를 주로 상대하는 업종의 개인사업자로, 사업장별 직전 연도 공급가액이 10억 원 이하여야 합니다. 영수증을 발급하는 간이과세자도 포함됩니다(부가가치세법 제46조).</li>
+        <li>요건 충족 여부는 판정하지 않으며, 납부할 세액을 넘는 금액은 공제되지 않는다는 상한도 반영하지 않았습니다.</li>
+    </ul>
+</div>
+<?php endif; ?>
+
+<?php if ($showsDeemedInputNotice): ?>
+<div style="background:#fff; border:1px solid var(--border); border-radius:8px; padding:14px 16px; margin-bottom:20px; font-size:13px;">
+    <strong>음식점 의제매입세액공제 안내</strong>
+    <p class="muted" style="margin:6px 0 0; font-size:12px;">면세 농축수산물 등을 사서 음식 재료로 쓰면 매입가액의 일부를 공제받을 수 있습니다. 과세표준 2억 원 이하인 개인 음식점(과세유흥장소 제외)은 2028-12-31까지 9/109 공제율이 적용됩니다(부가가치세법 제42조). 장부에 면세 재료 매입 구분이 없어 금액은 계산하지 않습니다.</p>
+</div>
+<?php endif; ?>
+
 <style>
     table.stmt { width:100%; border-collapse:collapse; background:#fff; border:1px solid var(--border); border-radius:8px; overflow:hidden; font-size:13px; }
     table.stmt th, table.stmt td { padding:8px 10px; border-bottom:1px solid var(--border); text-align:center; }

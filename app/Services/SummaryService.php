@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Enums\EntryType;
+use App\Enums\EvidenceType;
 
 /**
  * 영업현황표 — 사업장·귀속연도별 월/분기/합계 집계.
@@ -10,6 +11,16 @@ use App\Enums\EntryType;
  */
 final class SummaryService
 {
+    /**
+     * 간이지급명세서 제출 대상 급여로 보는 비용 계정
+     */
+    private const WAGE_ACCOUNT = '급료';
+
+    /**
+     * 신용카드 등 매출세액공제 대상 증빙(부가가치세법 제46조)
+     */
+    private const CARD_SALES_EVIDENCES = [EvidenceType::CreditCard->value, EvidenceType::CashReceipt->value];
+
     private LedgerService $ledger;
 
     public function __construct(?LedgerService $ledger = null)
@@ -24,7 +35,9 @@ final class SummaryService
      *     year: int,
      *     months: array<int, array{income:int, income_vat:int, expense:int, expense_vat:int, asset:int, asset_vat:int}>,
      *     quarters: array<int, array{income:int, income_vat:int, expense:int, expense_vat:int, asset:int, asset_vat:int}>,
-     *     total: array{income:int, income_vat:int, expense:int, expense_vat:int, asset:int, asset_vat:int}
+     *     total: array{income:int, income_vat:int, expense:int, expense_vat:int, asset:int, asset_vat:int},
+     *     wage_months: list<int>,
+     *     card_sales: int
      * }
      */
     public function monthlyStatement(int $userId, int $businessId, int $fiscalYear): array
@@ -32,7 +45,9 @@ final class SummaryService
         // listForBusiness 가 사업장 소유권을 검증한다.
         $entries = $this->ledger->listForBusiness($userId, $businessId, ['fiscal_year' => $fiscalYear]);
 
-        $months = [];
+        $months     = [];
+        $wageMonths = [];
+        $cardSales  = 0;
 
         for ($m = 1; $m <= 12; $m++) {
             $months[$m] = $this->emptyBucket();
@@ -44,7 +59,19 @@ final class SummaryService
                 continue;
             }
             $this->accumulate($months[$month], $entry);
+
+            if ($entry['entry_type'] === EntryType::Expense->value && $entry['account_name'] === self::WAGE_ACCOUNT) {
+                $wageMonths[$month] = $month;
+            }
+
+            // 공제 기준은 공급가액이 아니라 부가세를 포함한 발급금액이다.
+            if ($entry['entry_type'] === EntryType::Income->value
+                && in_array($entry['evidence_type'], self::CARD_SALES_EVIDENCES, true)) {
+                $cardSales += (int) $entry['supply_amount'] + (int) $entry['vat'];
+            }
         }
+
+        sort($wageMonths);
 
         $quarters = [];
 
@@ -64,10 +91,12 @@ final class SummaryService
         }
 
         return [
-            'year'     => $fiscalYear,
-            'months'   => $months,
-            'quarters' => $quarters,
-            'total'    => $total,
+            'year'        => $fiscalYear,
+            'months'      => $months,
+            'quarters'    => $quarters,
+            'total'       => $total,
+            'wage_months' => $wageMonths,
+            'card_sales'  => $cardSales,
         ];
     }
 

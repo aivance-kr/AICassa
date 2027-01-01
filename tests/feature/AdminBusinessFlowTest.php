@@ -66,6 +66,48 @@ final class AdminBusinessFlowTest extends CIUnitTestCase
         $this->assertSame(1, (int) $list[0]['is_manufacturing']);
     }
 
+    public function testStartupReliefFieldsArePersistedAndCleared(): void
+    {
+        $user = $this->makeUser();
+
+        $this->actingAs($user)->post('/admin/businesses', [
+            'name'              => '창업상회',
+            'opened_on'         => '2025-03-02',
+            'is_startup_relief' => '1',
+            'is_youth_startup'  => '1',
+        ])->assertRedirectTo('/admin/businesses');
+
+        $saved = service('businessService')->listForUser((int) $user->id)[0];
+        $this->assertSame('2025-03-02', $saved['opened_on']);
+        $this->assertSame(1, (int) $saved['is_startup_relief']);
+        $this->assertSame(1, (int) $saved['is_youth_startup']);
+
+        $form = $this->actingAs($user)->get("/admin/businesses/{$saved['id']}/edit");
+        $form->assertOK();
+        $form->assertSee('value="2025-03-02"');
+
+        // 선택 입력이므로 비우고 체크를 해제하면 초기화된다
+        $this->actingAs($user)
+            ->post("/admin/businesses/{$saved['id']}", ['name' => '창업상회', 'opened_on' => ''])
+            ->assertRedirectTo('/admin/businesses');
+
+        $cleared = service('businessService')->get((int) $user->id, (int) $saved['id']);
+        $this->assertNull($cleared['opened_on']);
+        $this->assertSame(0, (int) $cleared['is_startup_relief']);
+        $this->assertSame(0, (int) $cleared['is_youth_startup']);
+    }
+
+    public function testInvalidOpenedOnIsRejected(): void
+    {
+        $user = $this->makeUser();
+
+        $this->actingAs($user)
+            ->post('/admin/businesses', ['name' => '창업상회', 'opened_on' => '2025-02-30'])
+            ->assertRedirect();
+
+        $this->assertCount(0, service('businessService')->listForUser((int) $user->id));
+    }
+
     public function testCreateWithEmptyNameRedirectsBack(): void
     {
         $result = $this->actingAs($this->makeUser())->post('/admin/businesses', ['name' => '']);

@@ -54,6 +54,21 @@
         <label for="is_manufacturing" style="margin:0;">제조업 (재료매입·제조경비 계정 사용)</label>
     </div>
 
+    <label for="opened_on">개업일 <span class="muted">(선택)</span></label>
+    <input type="date" id="opened_on" name="opened_on" value="<?= esc($val('opened_on')) ?>">
+
+    <div class="checkbox">
+        <input type="checkbox" id="is_startup_relief" name="is_startup_relief" value="1"
+            <?= (old('is_startup_relief') ?? ($business['is_startup_relief'] ?? 0)) ? 'checked' : '' ?>>
+        <label for="is_startup_relief" style="margin:0;">창업중소기업 세액감면 대상 (선택)</label>
+    </div>
+
+    <div class="checkbox">
+        <input type="checkbox" id="is_youth_startup" name="is_youth_startup" value="1"
+            <?= (old('is_youth_startup') ?? ($business['is_youth_startup'] ?? 0)) ? 'checked' : '' ?>>
+        <label for="is_youth_startup" style="margin:0;">청년창업 (선택)</label>
+    </div>
+
     <div class="actions">
         <button type="submit" class="btn"><?= $isEdit ? '수정' : '등록' ?></button>
         <a href="/admin/businesses" class="btn secondary">취소</a>

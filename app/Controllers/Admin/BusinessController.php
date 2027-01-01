@@ -113,6 +113,7 @@ class BusinessController extends BaseAdminController
         return [
             'name'       => 'required|max_length[200]',
             'biz_reg_no' => 'permit_empty|max_length[20]',
+            'opened_on'  => 'permit_empty|valid_date[Y-m-d]',
         ];
     }
 }
