@@ -24,6 +24,17 @@ enum WithholdingIncomeType: string
     }
 
     /**
+     * 소액부징수(소득세법 제86조 제1호) 적용 구분 여부.
+     *
+     * 시행령 제149조의3은 부가가치세법 제26조 제1항 제15호 인적용역만 예외로 두어 적은 금액도 걷게 한다.
+     * 의료보건용역은 같은 항 제5호라 예외가 아니다.
+     */
+    public function appliesSmallAmountExemption(): bool
+    {
+        return $this === self::MedicalService;
+    }
+
+    /**
      * 한글 표시명.
      */
     public function label(): string

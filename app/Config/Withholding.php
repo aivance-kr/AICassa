@@ -20,6 +20,11 @@ class Withholding extends BaseConfig
     public int $standardRate = 3;
 
     /**
+     * 소액부징수 기준(원). 소득세가 이 금액 미만이면 걷지 않는다(소득세법 제86조 제1호).
+     */
+    public int $smallAmountThreshold = 1_000;
+
+    /**
      * 일반 인적용역의 인하 세율: 시행일(지급일 기준, Y-m-d) => 소득세율(%).
      * 지급일 이전 시행일 중 가장 최근 값을 쓰고, 해당 항목이 없으면 기본 세율을 쓴다.
      *
