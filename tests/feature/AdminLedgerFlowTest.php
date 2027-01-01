@@ -152,6 +152,16 @@ final class AdminLedgerFlowTest extends CIUnitTestCase
         $this->assertSame($before, $ledger->listForBusiness((int) $this->user->id, $this->businessId));
     }
 
+    public function testWithholdingEndpointReportsSmallAmountNotCollected(): void
+    {
+        $result = $this->actingAs($this->user)->get("/admin/businesses/{$this->businessId}/ledger/withholding", [
+            'amount' => '33333', 'payment_date' => '2027-01-01', 'income_type' => 'medical_service',
+        ]);
+
+        $result->assertOK();
+        $result->assertJSONFragment(['total_tax' => 0, 'net_amount' => 33_333, 'small_amount_not_collected' => true]);
+    }
+
     public function testWithholdingEndpointRejectsInvalidInput(): void
     {
         $valid = ['amount' => '1000000', 'payment_date' => '2027-01-01', 'income_type' => 'personal_service'];

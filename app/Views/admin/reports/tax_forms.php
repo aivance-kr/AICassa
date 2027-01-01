@@ -23,6 +23,7 @@
 </p>
 <p class="muted" style="margin:-4px 0 12px; font-size:12px;">
     신고기한을 넘겼다면: 2027년 1월 1일 이후 신고분부터 기한 후 1주일 이내에 신고하면 무신고가산세를 75% 감면합니다(국세기본법 제48조). 납부지연가산세는 감면 대상이 아닙니다.
+    <strong>기한 후 신고를 하면 창업중소기업 세액감면은 받을 수 없습니다</strong>(조세특례제한법 제128조 제2항). 1주일 이내에 신고해도 같습니다.
 </p>
 <div style="border:1px solid #bfdbfe; background:#eff6ff; border-radius:8px; padding:12px 16px; margin-bottom:16px; font-size:13px;">
     <strong>창업중소기업 세액감면을 받는 사업자</strong>
