@@ -77,6 +77,7 @@ final class AdminTaxFormFlowTest extends CIUnitTestCase
         // 기한 후 신고 감면 안내(국세기본법 제48조)
         $res->assertSee('무신고가산세를 75% 감면');
         $res->assertSee('납부지연가산세는 감면 대상이 아닙니다');
+        $res->assertSee('기한 후 신고를 하면 창업중소기업 세액감면은 받을 수 없습니다');
         // 창업중소기업 세액감면 추계신고 배제 안내(조세특례제한법 제128조)
         $res->assertSee('장부 없이 추계로 신고하면 창업중소기업 세액감면을 받을 수 없습니다');
         $res->assertSee('복식부기의무자는 복식장부로 신고해야 합니다');

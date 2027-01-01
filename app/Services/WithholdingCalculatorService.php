@@ -18,8 +18,8 @@ use DateTimeInterface;
  *  - 소득세법 시행규칙 별지 제23호서식 계열의 작성방법도 소득세·지방소득세란의 원 단위 이하를
  *    버리도록 안내한다. 거주자 사업소득 서식에는 이 문구가 따로 없어 위 법령을 근거로 삼는다.
  *
- * 소액부징수(소득세법 제86조, 1천원 미만)는 적용하지 않는다. 같은 조가 대통령령으로 정하는
- * 원천징수대상 사업소득을 제외하고 있어, 적은 금액도 계산된 세액을 그대로 보여준다.
+ * 소액부징수(소득세법 제86조 제1호, 1천원 미만)는 의료보건용역에만 적용한다. 그 밖의 인적용역은
+ * 시행령 제149조의3의 예외라 적은 금액도 계산된 세액을 그대로 보여준다.
  */
 final class WithholdingCalculatorService
 {
@@ -48,7 +48,14 @@ final class WithholdingCalculatorService
         $rate = $this->incomeTaxRate($paymentDate, $type);
 
         // 부동소수 오차를 피하려고 정수 연산으로 10원 미만을 버린다.
-        $incomeTax      = intdiv($grossAmount * $rate, 1000) * 10;
+        $incomeTax = intdiv($grossAmount * $rate, 1000) * 10;
+
+        $smallAmountNotCollected = $type->appliesSmallAmountExemption()
+            && $incomeTax < $this->config->smallAmountThreshold;
+        if ($smallAmountNotCollected) {
+            $incomeTax = 0;
+        }
+
         $localIncomeTax = intdiv($incomeTax, 100) * 10;
         $totalTax       = $incomeTax + $localIncomeTax;
 
@@ -59,6 +66,7 @@ final class WithholdingCalculatorService
             $localIncomeTax,
             $totalTax,
             $grossAmount - $totalTax,
+            $smallAmountNotCollected,
         );
     }
 

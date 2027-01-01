@@ -169,6 +169,7 @@ function updateWithholding() {
                 ? `원천징수액 ${data.total_tax.toLocaleString()}원`
                     + ` (소득세 ${data.income_tax.toLocaleString()}원 + 지방소득세 ${data.local_income_tax.toLocaleString()}원)`
                     + ` · 실지급액 ${data.net_amount.toLocaleString()}원`
+                    + (data.small_amount_not_collected ? ' · 소득세가 1,000원 미만이라 원천징수하지 않습니다.' : '')
                 : data.error.message;
         } catch (e) {
             message = '원천징수액을 계산하지 못했습니다.';
